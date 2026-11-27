@@ -21,6 +21,7 @@ int main(int argc, char* argv[]) {
     double duration = -1.0;
     double idm_T = -1.0;
     double idm_s0 = -1.0;
+    double idm_delta = -1.0;
     double sfm_A = -1.0;
     double sfm_B = -1.0;
     double comf_decel = -1.0;
@@ -37,6 +38,7 @@ int main(int argc, char* argv[]) {
         else if (arg == "--num_agents" && i + 1 < argc) num_agents = std::stoi(argv[++i]);
         else if (arg == "--idm_T" && i + 1 < argc) idm_T = std::stod(argv[++i]);
         else if (arg == "--idm_s0" && i + 1 < argc) idm_s0 = std::stod(argv[++i]);
+        else if (arg == "--idm_delta" && i + 1 < argc) idm_delta = std::stod(argv[++i]);
         else if (arg == "--sfm_A" && i + 1 < argc) sfm_A = std::stod(argv[++i]);
         else if (arg == "--sfm_B" && i + 1 < argc) sfm_B = std::stod(argv[++i]);
         else if (arg == "--comf_decel" && i + 1 < argc) comf_decel = std::stod(argv[++i]);
@@ -53,6 +55,7 @@ int main(int argc, char* argv[]) {
     if (num_agents > 0) config.num_agents = num_agents;
     if (idm_T > 0) config.idm_T = idm_T;
     if (idm_s0 > 0) config.idm_s0 = idm_s0;
+    if (idm_delta > 0) config.idm_delta = idm_delta;
     if (sfm_A > 0) config.sfm_A = sfm_A;
     if (sfm_B > 0) config.sfm_B = sfm_B;
     if (comf_decel > 0) config.comf_decel = comf_decel;
@@ -72,7 +75,7 @@ int main(int argc, char* argv[]) {
     } else {
         std::cout << "╔══════════════════════════════════════╗\n"
                   << "║  Indian Traffic Simulation Engine    ║\n"
-                  << "║  v1.5 — Phase 1                      ║\n"
+                  << "║  v0.1.0                              ║\n"
                   << "╚══════════════════════════════════════╝\n";
     }
 

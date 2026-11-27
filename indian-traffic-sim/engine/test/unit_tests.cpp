@@ -140,3 +140,38 @@ TEST(PhysicsTest, PotholeSpeedReduction) {
     update_physics(rs, ws, config, graph, obs);
     EXPECT_LT(ws[0].speed, 10.0);
 }
+
+TEST(PhysicsTest, IDMDeltaConfigurable) {
+    std::vector<AgentState> rs(1), ws1(1), ws2(1);
+    rs[0].position = {0,0};
+    rs[0].speed = 5.0; // below target speed (20.0)
+    rs[0].max_speed = 30.0;
+    rs[0].max_accel = 2.5;
+    rs[0].type = AgentType::CAR;
+    rs[0].tactical_state = TacticalState::FREE_FLOW;
+    rs[0].heading = 0.0;
+    rs[0].route = {0};
+    rs[0].route_segment_idx = 0;
+    rs[0].waypoint_idx = 1;
+    
+    ObstacleSet obs;
+    RoadGraph graph;
+    RoadSegment seg;
+    seg.speed_limit = 20.0;
+    seg.centerline = {{0,0}, {100,0}};
+    graph.segments.push_back(seg);
+    
+    SimConfig cfg1;
+    cfg1.idm_delta = 1.0;
+    update_physics(rs, ws1, cfg1, graph, obs);
+    
+    SimConfig cfg2;
+    cfg2.idm_delta = 10.0;
+    update_physics(rs, ws2, cfg2, graph, obs);
+    
+    // For v = 5.0 and target = 20.0:
+    // With delta = 1.0: (5/20)^1 = 0.25 -> 1 - 0.25 = 0.75
+    // With delta = 10.0: (5/20)^10 ~= 9.5e-7 -> 1 - 9.5e-7 ~= 1.0
+    // Higher delta produces larger acceleration and higher resulting speed!
+    EXPECT_GT(ws2[0].speed, ws1[0].speed);
+}

@@ -142,24 +142,15 @@ void update_physics(const std::vector<AgentState>& read_state,
         } else {
             // Route completely exhausted
             has_waypoint = true;
-            // Only stop if there are absolutely no outgoing edges
-            if (ego.route_segment_idx < (int)ego.route.size()) {
-                int seg_idx = ego.route[ego.route_segment_idx];
-                if (seg_idx >= 0 && seg_idx < (int)graph.segments.size() && graph.segments[seg_idx].outgoing_segment_indices.empty()) {
-                    target_speed = 0.0;
-                }
-            } else {
-                target_speed = 0.0;
-            }
+            target_speed = 0.0;
         }
         
         if (next.tactical_state == TacticalState::SQUEEZE_LEFT || next.tactical_state == TacticalState::SQUEEZE_RIGHT) {
             target_speed *= config.fsm_squeeze_speed_factor;
-        } else if (next.tactical_state == TacticalState::TURNING) {
-            target_speed = std::min(target_speed, config.fsm_turn_max_speed);
-        } else if (next.tactical_state == TacticalState::YIELD) {
-            target_speed = 0.0;
         }
+        // Reserved stubs: TURNING and YIELD are not currently entered by FSM.
+        // else if (next.tactical_state == TacticalState::TURNING) target_speed = std::min(target_speed, config.fsm_turn_max_speed);
+        // else if (next.tactical_state == TacticalState::YIELD) target_speed = 0.0;
 
         for (int n_idx : ego.neighbor_indices) {
             const auto& neighbor = read_state[n_idx];
@@ -182,9 +173,9 @@ void update_physics(const std::vector<AgentState>& read_state,
                 if (omega > 0.01) {
                     double s_ij = std::max(0.1, closest_point_distance_approx(ego.position, profile.length/2.0, neighbor.position, n_profile.length/2.0) - 0.5);
                     double delta_v = ego.speed - neighbor.speed;
-                    double s_star = config.idm_s0 + ego.speed * config.idm_T + 
-                                    (ego.speed * delta_v) / (2.0 * std::sqrt(max_accel * comf_decel));
-                    s_star = std::max(config.idm_s0, s_star);
+                    double dynamic_term = ego.speed * config.idm_T + 
+                                          (ego.speed * delta_v) / (2.0 * std::sqrt(max_accel * comf_decel));
+                    double s_star = config.idm_s0 + std::max(0.0, dynamic_term);
                     double braking_term = omega * std::pow(s_star / s_ij, 2);
                     max_braking_term = std::max(max_braking_term, braking_term);
                 }
@@ -195,15 +186,14 @@ void update_physics(const std::vector<AgentState>& read_state,
         if (target_speed < 0.01) {
             accel = -ego.max_decel;
         } else {
-            accel = max_accel * (1.0 - std::pow(ego.speed / target_speed, 4) - max_braking_term);
+            accel = max_accel * (1.0 - std::pow(ego.speed / target_speed, config.idm_delta) - max_braking_term);
         }
         
         if (config.enable_potholes) {
             for (const auto& pothole : obstacles.potholes) {
                 double dist = (ego.position - pothole.center).length();
                 if (dist < pothole.radius) {
-                    if (accel > 0) accel *= (1.0 - pothole.severity);
-                    else accel *= (1.0 - pothole.severity);
+                    accel *= (1.0 - pothole.severity);
                     target_speed *= (1.0 - pothole.severity * 0.5);
                 }
             }

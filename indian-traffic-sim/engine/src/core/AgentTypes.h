@@ -37,8 +37,8 @@ enum class TacticalState : uint8_t {
     EVALUATE_GAP   = 1,
     SQUEEZE_LEFT   = 2,
     SQUEEZE_RIGHT  = 3,
-    YIELD          = 4,
-    TURNING        = 5
+    YIELD          = 4, // Reserved stub for future intersection control
+    TURNING        = 5  // Reserved stub for future turn speed limits
 };
 
 struct AgentState {
